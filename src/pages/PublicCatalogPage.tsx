@@ -56,6 +56,7 @@ export function PublicCatalogPage({ catalogToken, presentation = false, internal
   const [activeCategory, setActiveCategory] = useState("");
   const navigationTarget = useRef<{id: string; until: number} | null>(null);
   const [introClosed, setIntroClosed] = useState(hasWatchedParentIntro);
+  const [schoolIntroOpen,setSchoolIntroOpen]=useState(false);
 
   const toggle = (id: string) => setSelected(old => old.includes(id) ? old.filter(value => value !== id) : [...old, id]);
   const setLamination = (id: string, protectedPhoto: boolean) => setWithoutLamination(old => protectedPhoto ? old.filter(value => value !== id) : old.includes(id) ? old : [...old, id]);
@@ -151,7 +152,7 @@ export function PublicCatalogPage({ catalogToken, presentation = false, internal
 
   return <main className="public-page"><div className="public-shell public-catalog-shell">
     <header className="public-header"><div className="public-logo"><span className="brand-mark">KZ</span><div><strong>{data.company_name || "Khan Zama"}</strong><small>{presentation ? "Каталог для показа" : "Каталог услуг"}</small></div></div>{presentation && internal ? <span className="step-indicator"><Link to="/admin/catalog">В админку</Link></span> : null}</header>
-    {!immersive && <ParentIntro watched={introClosed} onComplete={() => setIntroClosed(true)} />}
+    {!immersive && (schoolId ? <details onToggle={event=>setSchoolIntroOpen(event.currentTarget.open)}><summary>Видео о студии и оформлении заказа</summary>{schoolIntroOpen && <ParentIntro watched={introClosed} onComplete={() => setIntroClosed(true)} />}</details> : <ParentIntro watched={introClosed} onComplete={() => setIntroClosed(true)} />)}
     <section className="public-content public-catalog-content" id="public-catalog-start"><h1>Каталог услуг</h1><p className="public-lead">{schoolId && <strong>{(data as PublicCatalogPayload & {school?:{name:string}}).school?.name} · </strong>}{crmSnapshot ? "Выберите понравившиеся услуги и оформите заявку." : "Выберите понравившиеся услуги и отправьте заявку в WhatsApp"}</p>
       {data.catalog.length > 0 && <div className="catalog-sticky-filters"><div className="catalog-gender-tabs" role="group" aria-label="Категория ребёнка"><button className={gender === "all" ? "active" : ""} onClick={() => setGender("all")}>Все</button><button className={gender === "boys" ? "active" : ""} onClick={() => setGender("boys")}>Мальчики</button><button className={gender === "girls" ? "active" : ""} onClick={() => setGender("girls")}>Девочки</button></div><nav className="catalog-jump-nav" aria-label="Быстрый переход по категориям">{prioritizedSections.map(section => <button type="button" key={section.id} className={activeCategory === section.id ? "active" : ""} aria-current={activeCategory === section.id ? "true" : undefined} onClick={() => scrollToCategory(section.id)}>{section.title}</button>)}</nav></div>}
       {immersive && <button type="button" className="button button-primary catalog-slideshow-start" disabled={!slideshowStart} onClick={() => { const item = data.catalog.find(entry => entry.id === slideshowStart?.id); if (item) setPreview(item); }}><Maximize size={20} />Открыть слайд-шоу</button>}

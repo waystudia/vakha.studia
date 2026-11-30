@@ -36,7 +36,7 @@ export function CrmCatalogCheckout({items,withoutLaminationIds,onClose,fixedScho
  }
  return <Modal title={result?'Заявка сохранена':'Оформить заявку'} onClose={()=>{if(!pending)onClose();}}>
   {result?<div className="form-stack"><p><strong>{result.child_name}</strong> · {result.class_name}</p><p>Заявка {result.order_number} принята. Услуги появятся в карточке ребёнка в CRM.</p><ul>{result.selected_items.map((item,index)=><li key={`${item.id}-${index}`}>{item.name}</li>)}</ul><p>Итого: <strong>{publicOrderTotal(result)}</strong></p><button type="button" className="button button-primary" onClick={onClose}>Готово</button></div>:<div className="form-stack">
-   <p>Выберите школу, класс и ребёнка. Если ребёнка нет в списке, добавьте его ниже.</p>
+   <p>{fixedSchoolId ? "Выберите или добавьте класс, затем ребёнка." : "Выберите школу, класс и ребёнка. Если ребёнка нет в списке, добавьте его ниже."}</p>
    {loading&&<Loader label="Загружаем школы CRM…"/>}
    {error&&<Notice kind="error">{error}</Notice>}{error&&!directory.schools.length&&<button type="button" className="button button-secondary" onClick={()=>void loadDirectory()}>Повторить загрузку школ</button>}
    {!directory.schools.length&&!loading&&!error&&<><Notice kind="info">Школы ещё не опубликованы в CRM. Попросите фотографа добавить вашу школу.</Notice><button type="button" className="button button-secondary" onClick={()=>void loadDirectory()}>Обновить школы</button></>}
