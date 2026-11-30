@@ -37,7 +37,7 @@ function serviceCountLabel(count: number) {
   return `${count} ${word}`;
 }
 
-export function PublicCatalogPage({ catalogToken, presentation = false, internal = false, crmSnapshot = false }: { catalogToken?: string; presentation?: boolean; internal?: boolean; crmSnapshot?: boolean } = {}) {
+export function PublicCatalogPage({ catalogToken, presentation = false, internal = false, crmSnapshot = false, schoolId }: { catalogToken?: string; presentation?: boolean; internal?: boolean; crmSnapshot?: boolean; schoolId?: string } = {}) {
   const { token: routeToken = "" } = useParams();
   const token = catalogToken || routeToken;
   const [params] = useSearchParams();
@@ -72,7 +72,7 @@ export function PublicCatalogPage({ catalogToken, presentation = false, internal
     void (async () => {
       try {
         if (crmSnapshot) {
-          const payload = await loadGeneralPublicCatalog();
+          const payload = await loadGeneralPublicCatalog(schoolId);
           if (alive) setData(payload);
           return;
         }
@@ -93,7 +93,7 @@ export function PublicCatalogPage({ catalogToken, presentation = false, internal
       finally { if (alive) setLoading(false); }
     })();
     return () => { alive = false; };
-  }, [token, params, crmSnapshot]);
+  }, [token, params, crmSnapshot, schoolId]);
 
   const sections = useMemo(() => buildCatalogSections(data?.catalog || [], gender), [data, gender]);
   const prioritizedSections = useMemo(() => sections.map((section) => ({ ...section, items: [...section.items].sort((left, right) => Number(Boolean(right.popular)) - Number(Boolean(left.popular))) })), [sections]);
@@ -152,7 +152,7 @@ export function PublicCatalogPage({ catalogToken, presentation = false, internal
   return <main className="public-page"><div className="public-shell public-catalog-shell">
     <header className="public-header"><div className="public-logo"><span className="brand-mark">KZ</span><div><strong>{data.company_name || "Khan Zama"}</strong><small>{presentation ? "Каталог для показа" : "Каталог услуг"}</small></div></div>{presentation && internal ? <span className="step-indicator"><Link to="/admin/catalog">В админку</Link></span> : null}</header>
     {!immersive && <ParentIntro watched={introClosed} onComplete={() => setIntroClosed(true)} />}
-    <section className="public-content public-catalog-content" id="public-catalog-start"><h1>Каталог услуг</h1><p className="public-lead">{crmSnapshot ? "Выберите понравившиеся услуги и оформите заявку." : "Выберите понравившиеся услуги и отправьте заявку в WhatsApp"}</p>
+    <section className="public-content public-catalog-content" id="public-catalog-start"><h1>Каталог услуг</h1><p className="public-lead">{schoolId && <strong>{(data as PublicCatalogPayload & {school?:{name:string}}).school?.name} · </strong>}{crmSnapshot ? "Выберите понравившиеся услуги и оформите заявку." : "Выберите понравившиеся услуги и отправьте заявку в WhatsApp"}</p>
       {data.catalog.length > 0 && <div className="catalog-sticky-filters"><div className="catalog-gender-tabs" role="group" aria-label="Категория ребёнка"><button className={gender === "all" ? "active" : ""} onClick={() => setGender("all")}>Все</button><button className={gender === "boys" ? "active" : ""} onClick={() => setGender("boys")}>Мальчики</button><button className={gender === "girls" ? "active" : ""} onClick={() => setGender("girls")}>Девочки</button></div><nav className="catalog-jump-nav" aria-label="Быстрый переход по категориям">{prioritizedSections.map(section => <button type="button" key={section.id} className={activeCategory === section.id ? "active" : ""} aria-current={activeCategory === section.id ? "true" : undefined} onClick={() => scrollToCategory(section.id)}>{section.title}</button>)}</nav></div>}
       {immersive && <button type="button" className="button button-primary catalog-slideshow-start" disabled={!slideshowStart} onClick={() => { const item = data.catalog.find(entry => entry.id === slideshowStart?.id); if (item) setPreview(item); }}><Maximize size={20} />Открыть слайд-шоу</button>}
       {immersive && <div className="offline-view-notice"><span>{!online ? "Без интернета · только просмотр" : localCopy ? "Сохранённый каталог · только просмотр" : "Только просмотр"}</span>{!crmSnapshot && <Link to="/offline-catalog">Сохранённые каталоги</Link>}</div>}
@@ -169,7 +169,7 @@ export function PublicCatalogPage({ catalogToken, presentation = false, internal
     </section>
     {!immersive && selected.length > 0 && <aside className="catalog-order-dock" aria-label="Выбранные услуги"><div><strong><ShoppingBag size={17}/> Корзина · {selected.length}</strong><span>Итого: {money(total)}</span></div><button className="button button-primary" type="button" onClick={() => setInquiryOpen(true)}>Оформить заявку</button></aside>}
     {!immersive && !crmSnapshot && <Suspense fallback={null}><CatalogInquiry token={token} items={selectedItems} whatsapp={data.whatsapp} open={inquiryOpen} onClose={() => setInquiryOpen(false)} /></Suspense>}
-    {crmSnapshot && inquiryOpen && <Suspense fallback={<Loader label="Открываем заявку…"/>}><CrmCatalogCheckout items={selectedItems} withoutLaminationIds={withoutLamination} onClose={() => setInquiryOpen(false)}/></Suspense>}
+    {crmSnapshot && inquiryOpen && <Suspense fallback={<Loader label="Открываем заявку…"/>}><CrmCatalogCheckout fixedSchoolId={schoolId} items={selectedItems} withoutLaminationIds={withoutLamination} onClose={() => setInquiryOpen(false)}/></Suspense>}
     {preview && <CatalogViewer immersive={immersive} readOnly={readOnly} items={data.catalog} initialId={preview.id} initialGender={gender} selected={selected} onToggle={id => { toggle(id); setPreview(null); }} onClose={() => setPreview(null)} />}
   </div></main>;
 }

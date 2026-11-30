@@ -23,3 +23,15 @@ it('does not present an outage as an empty CRM roster',async()=>{
  render(<MemoryRouter><CrmCatalogCheckout items={[]} withoutLaminationIds={[]} onClose={vi.fn()}/></MemoryRouter>);
  expect(await screen.findByText(/Не удалось загрузить школы CRM/)).toBeTruthy();expect(screen.queryByText(/Школы ещё не опубликованы/)).toBeNull();expect(screen.getByRole('button',{name:'Повторить загрузку школ'})).toBeTruthy();
 });
+it('keeps the school fixed and lets the first parent create a class without losing chosen services',async()=>{
+ const school={id:'school',name:'Новая школа',city:''};const group={id:'class',name:'1А',token:'school-class-token-12345678901234567890'};
+ vi.stubGlobal('fetch',vi.fn(async(_url,options)=>({ok:true,json:async()=>options?.method==='POST'?{class:group,existing:false}:{school,classes:[],catalog:[{id:'photo',name:'Фото',price:350}]}})));
+ vi.mocked(getPublicClass).mockResolvedValue({school:{name:'Новая школа'},class:{id:'class',name:'1А'},children:[],catalog:[{id:'photo',name:'Фото',price:350}]} as never);
+ render(<MemoryRouter><CrmCatalogCheckout fixedSchoolId="school" items={[{id:'photo',name:'Фото',price:350}]} withoutLaminationIds={[]} onClose={vi.fn()}/></MemoryRouter>);
+ fireEvent.change(await screen.findByLabelText('Найти или добавить класс'),{target:{value:'1А'}});
+ expect(screen.queryByLabelText('Школа или детский сад')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Добавить класс «1А»'}));
+ expect(await screen.findByRole('button',{name:'+ Добавить ребёнка'})).toBeTruthy();
+ expect(fetch).toHaveBeenCalledWith('/api/v1/public/schools/school/classes',expect.objectContaining({credentials:'omit',method:'POST',body:expect.stringContaining('"name":"1А"')}));
+ expect(submitPublicOrder).not.toHaveBeenCalled();expect(screen.getByText('Выбрано: Фото')).toBeTruthy();
+});
